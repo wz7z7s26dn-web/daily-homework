@@ -1,0 +1,9 @@
+{
+  "name": "daily-homework",
+  "version": "1.0.0",
+  "description": "每日作业",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>每日作业</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #4A90D9; --blue-light: #EBF3FC; --blue-dark: #2D6CB4;
+    --orange: #F5A623; --green: #7ED321; --green-light: #E8F5E0;
+    --red: #E74C3C; --gray: #9B9B9B; --gray-light: #F0F2F5; --gray-dark: #3A3A3A;
+    --white: #FFFFFF; --bg: #F5F6FA; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --transition: 0.2s ease;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--gray-dark); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.5;
+  }
+  .app { max-width: 1000px; width: 100%; padding: 16px 16px 40px; }
+
+  /* Subject Colors */
+  .subj-yuwen { --subj: #E74C3C; --subj-bg: #FDEDEC; }
+  .subj-shuxue { --subj: #3498DB; --subj-bg: #EBF5FB; }
+  .subj-yingyu { --subj: #27AE60; --subj-bg: #E8F8F0; }
+  .subj-other { --subj: #607D8B; --subj-bg: #ECEFF1; }
+  .subj-wuli { --subj: #E67E22; --subj-bg: #FDF2E9; }
+  .subj-huaxue { --subj: #9C27B0; --subj-bg: #F3E5F5; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0; margin-bottom: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 20px; font-weight: 700; flex-shrink: 0;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; color: var(--gray-dark); letter-spacing: 1px; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .mode-btn {
+    padding: 6px 14px; border-radius: 20px; border: 2px solid var(--blue);
+    background: transparent; color: var(--blue); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: var(--transition); white-space: nowrap;
+  }
+  .mode-btn.active { background: var(--blue); color: #fff; }
+  .mode-btn:active { transform: scale(0.95); }
+  .server-badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 10px;
+    background: var(--green-light); color: var(--green);
+    display: none; font-weight: 600; white-space: nowrap;
+  }
+  .server-badge.show { display: inline-block; }
+
+  /* Month Nav */
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 4px; margin-bottom: 4px;
+  }
+  .month-nav .month-title { font-size: 18px; font-weight: 600; color: var(--gray-dark); }
+  .month-nav .nav-group { display: flex; gap: 4px; }
+  .month-nav button {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: var(--white); color: var(--gray-dark); font-size: 16px;
+    cursor: pointer; transition: var(--transition); display: flex;
+    align-items: center; justify-content: center; box-shadow: var(--shadow);
+  }
+  .month-nav button:hover { background: var(--blue-light); color: var(--blue); }
+  .month-nav button:active { transform: scale(0.92); }
+  .today-btn {
+    padding: 6px 14px !important; border-radius: 18px !important;
+    font-size: 13px !important; font-weight: 600; width: auto !important;
+    color: var(--blue) !important;
+  }
+
+  /* Calendar */
+  .cal-container {
+    background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px; margin-bottom: 16px;
+  }
+  .cal-weekdays {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 8px;
+  }
+  .cal-weekdays span {
+    text-align: center; font-size: 13px; font-weight: 600; color: var(--gray);
+    padding: 6px 0;
+  }
+  .cal-weekdays span:first-child, .cal-weekdays span:last-child { color: var(--red); opacity: 0.6; }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+  }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    border-radius: 8px; cursor: pointer; transition: var(--transition);
+    font-size: 15px; font-weight: 500; position: relative;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .cal-cell:hover { background: var(--blue-light); }
+  .cal-cell.other-month { color: #ddd; cursor: default; pointer-events: none; }
+  .cal-cell.today { font-weight: 700; color: var(--blue); background: var(--blue-light); }
+  .cal-cell.selected { background: var(--blue); color: #fff; font-weight: 700; }
+  .cal-cell.selected:hover { background: var(--blue-dark); }
+  .cal-cell .dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--orange);
+    position: absolute; bottom: 6px;
+  }
+  .cal-cell.selected .dot { background: rgba(255,255,255,0.8); }
+  .cal-cell .dot.completed-all { background: var(--green); }
+  .cal-cell .dot.partial { background: var(--orange); }
+
+  /* Day Panel */
+  .day-panel {
+    background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 20px; min-height: 200px;
+  }
+  .day-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; padding-bottom: 12px;
+    border-bottom: 2px solid var(--gray-light);
+  }
+  .day-panel-header .date-title { font-size: 18px; font-weight: 600; }
+  .day-panel-header .date-title .weekday { font-weight: 400; color: var(--gray); font-size: 14px; margin-left: 6px; }
+  .day-panel-header .progress-text { font-size: 13px; color: var(--gray); }
+
+  /* Subject Group */
+  .subj-group { margin-bottom: 12px; }
+  .subj-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; margin-bottom: 6px;
+  }
+  .subj-tag {
+    display: inline-block; padding: 2px 12px; border-radius: 12px;
+    font-size: 13px; font-weight: 700;
+    background: var(--subj-bg); color: var(--subj);
+  }
+  .subj-count { font-size: 12px; color: var(--gray); }
+
+  /* Homework Items */
+  .hw-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    background: var(--gray-light); transition: var(--transition);
+    margin-bottom: 4px; position: relative;
+  }
+  .hw-item:last-child { margin-bottom: 0; }
+  .hw-item.completed { opacity: 0.6; }
+  .hw-item.completed .hw-title { text-decoration: line-through; color: var(--gray); }
+  .hw-check {
+    width: 20px; height: 20px; border-radius: 5px; border: 2px solid var(--gray);
+    background: var(--white); cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .hw-check:checked { background: var(--green); border-color: var(--green); }
+  .hw-check:checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+  .hw-check:active { transform: scale(0.9); }
+  .hw-body { flex: 1; min-width: 0; }
+  .hw-title { font-size: 14px; font-weight: 500; word-break: break-word; }
+  .hw-meta { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .hw-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .hw-photo {
+    width: 56px; height: 56px; border-radius: 6px; object-fit: cover;
+    cursor: pointer; border: 1px solid #e0e0e0; transition: var(--transition);
+  }
+  .hw-photo:hover { transform: scale(1.05); }
+
+  /* Upload icon (always visible) */
+  .hw-actions { display: flex; gap: 4px; flex-shrink: 0; align-items: center; }
+  .hw-actions button, .hw-actions label {
+    width: 28px; height: 28px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--gray);
+  }
+  .hw-actions label { cursor: pointer; }
+  .hw-actions button:hover, .hw-actions label:hover { background: rgba(0,0,0,0.06); }
+  .hw-actions .photo-btn:hover { color: var(--blue); }
+  .hw-actions .del-btn { color: var(--gray); font-size: 16px; font-weight: 300; }
+  .hw-actions .del-btn:hover { color: var(--red); }
+  .hw-actions input[type="file"] { display: none; }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px; color: var(--gray);
+  }
+  .empty-state .empty-icon { font-size: 36px; margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Add Button */
+  .add-btn {
+    width: 100%; padding: 10px; margin-top: 8px;
+    border: 2px dashed #ddd; border-radius: 8px;
+    background: transparent; color: var(--gray); font-size: 13px;
+    cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .add-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+  /* Add Form */
+  .add-form {
+    margin-top: 8px; padding: 14px; border-radius: 10px;
+    background: var(--blue-light); display: none; flex-direction: column; gap: 8px;
+  }
+  .add-form.show { display: flex; }
+  .add-form-row { display: flex; gap: 8px; }
+  .add-form select, .add-form input {
+    width: 100%; padding: 9px 12px; border-radius: 8px;
+    border: 1px solid #ddd; font-size: 14px; font-family: inherit;
+    background: var(--white); transition: var(--transition);
+  }
+  .add-form select {
+    max-width: 110px; flex-shrink: 0;
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239B9B9B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+  }
+  .add-form select:focus, .add-form input:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(74,144,217,0.15);
+  }
+  .add-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .add-form-actions button {
+    padding: 7px 18px; border-radius: 8px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: var(--transition);
+  }
+  .add-form-actions .btn-confirm { background: var(--blue); color: #fff; }
+  .add-form-actions .btn-confirm:hover { background: var(--blue-dark); }
+  .add-form-actions .btn-cancel { background: var(--white); color: var(--gray); border: 1px solid #ddd; }
+  .add-form-actions .btn-cancel:hover { background: var(--gray-light); }
+
+  /* Photo Modal */
+  .photo-modal {
+    display: none; position: fixed; z-index: 1000;
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    align-items: center; justify-content: center;
+    padding: 20px; cursor: pointer;
+  }
+  .photo-modal.show { display: flex; }
+  .photo-modal img {
+    max-width: 100%; max-height: 90vh; border-radius: 8px;
+    object-fit: contain; box-shadow: 0 4px 30px rgba(0,0,0,0.3); cursor: default;
+  }
+
+  /* PIN Modal */
+  .pin-overlay {
+    display: none; position: fixed; z-index: 999;
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4); align-items: center; justify-content: center; padding: 20px;
+  }
+  .pin-overlay.show { display: flex; }
+  .pin-dialog {
+    background: var(--white); border-radius: 16px; padding: 28px 24px 20px;
+    width: 320px; max-width: 100%; box-shadow: 0 8px 40px rgba(0,0,0,0.15); text-align: center;
+  }
+  .pin-dialog h3 { font-size: 18px; margin-bottom: 4px; }
+  .pin-dialog p { font-size: 13px; color: var(--gray); margin-bottom: 16px; }
+  .pin-input-group { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
+  .pin-input-group input {
+    width: 48px; height: 54px; border-radius: 10px; border: 2px solid #ddd;
+    text-align: center; font-size: 22px; font-weight: 700;
+    transition: var(--transition); outline: none;
+  }
+  .pin-input-group input:focus { border-color: var(--blue); }
+  .pin-error { color: var(--red); font-size: 13px; min-height: 20px; margin-bottom: 12px; }
+  .pin-dialog .btn-row { display: flex; gap: 8px; }
+  .pin-dialog .btn-row button {
+    flex: 1; padding: 10px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: var(--transition);
+  }
+  .pin-dialog .btn-confirm { background: var(--blue); color: #fff; }
+  .pin-dialog .btn-confirm:hover { background: var(--blue-dark); }
+  .pin-dialog .btn-cancel { background: var(--gray-light); color: var(--gray-dark); }
+  .pin-dialog .btn-cancel:hover { background: #ddd; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--gray-dark); color: #fff; padding: 10px 24px;
+    border-radius: 24px; font-size: 14px; opacity: 0;
+    transition: all 0.35s ease; z-index: 500;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (min-width: 720px) {
+    .main-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .cal-container { margin-bottom: 0; }
+  }
+  @media (max-width: 400px) {
+    .app { padding: 10px; }
+    .header h1 { font-size: 18px; }
+    .cal-cell { font-size: 13px; }
+    .cal-cell .dot { width: 4px; height: 4px; bottom: 4px; }
+    .day-panel { padding: 14px; }
+    .hw-item { padding: 8px 10px; }
+    .hw-photo { width: 44px; height: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">作</div>
+      <h1>每日作业</h1>
+      <span class="server-badge" id="serverBadge">已联网</span>
+    </div>
+    <div class="header-right">
+      <button class="mode-btn" id="modeBtn" onclick="toggleMode()">管理模式</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Photo Modal -->
+  <div class="photo-modal" id="photoModal" onclick="closePhotoModal()">
+    <img id="photoModalImg" src="" alt="预览">
+  </div>
+
+  <!-- PIN Modal -->
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-dialog">
+      <h3>验证身份</h3>
+      <p>请输入管理密码</p>
+      <div class="pin-input-group">
+        <input type="tel" maxlength="1" class="pin-input" data-idx="0" autofocus>
+        <input type="tel" maxlength="1" class="pin-input" data-idx="1">
+        <input type="tel" maxlength="1" class="pin-input" data-idx="2">
+        <input type="tel" maxlength="1" class="pin-input" data-idx="3">
+      </div>
+      <div class="pin-error" id="pinError"></div>
+      <div class="btn-row">
+        <button class="btn-cancel" onclick="closePin()">取消</button>
+        <button class="btn-confirm" onclick="verifyPin()">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="cal-container">
+      <div class="month-nav">
+        <span class="month-title" id="monthTitle">2026年 7月</span>
+        <div class="nav-group">
+          <button onclick="navigateMonth(-1)">&#10094;</button>
+          <button class="today-btn" onclick="goToday()">今天</button>
+          <button onclick="navigateMonth(1)">&#10095;</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span>日</span><span>一</span><span>二</span><span>三</span>
+        <span>四</span><span>五</span><span>六</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="day-panel" id="dayPanel">
+      <div class="day-panel-header">
+        <span class="date-title" id="dateTitle">
+          选择日期<span class="weekday"></span>
+        </span>
+        <span class="progress-text" id="progressText"></span>
+      </div>
+      <div id="dayContent">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <p>请点击日历中的日期查看作业</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// Config
+// ============================================================
+const SUBJECTS = [
+  { id: 'yuwen',  label: '语文', cls: 'subj-yuwen' },
+  { id: 'shuxue', label: '数学', cls: 'subj-shuxue' },
+  { id: 'yingyu', label: '英语', cls: 'subj-yingyu' },
+  { id: 'wuli',   label: '物理', cls: 'subj-wuli' },
+  { id: 'huaxue', label: '化学', cls: 'subj-huaxue' },
+  { id: 'other',  label: '其他', cls: 'subj-other' },
+];
+const SUBJECT_MAP = Object.fromEntries(SUBJECTS.map(s => [s.id, s]));
+
+const PIN_KEY = 'hw_pin';
+const HW_KEY = 'homework_data';
+const DEFAULT_PIN = '1234';
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+let viewYear, viewMonth;
+let selectedDate = null;
+let editModeSession = false;
+let isServerMode = false;
+let serverBase = '';
+
+// ============================================================
+// Data Layer
+// ============================================================
+async function detectServer() {
+  try {
+    const resp = await fetch('/api/ping', { method: 'GET', cache: 'no-store' });
+    if (resp.ok) {
+      isServerMode = true;
+      document.getElementById('serverBadge').classList.add('show');
+    }
+  } catch {}
+}
+
+async function getData() {
+  if (isServerMode) {
+    try {
+      const resp = await fetch('/api/data');
+      if (resp.ok) return await resp.json();
+    } catch {}
+  }
+  try { return JSON.parse(localStorage.getItem(HW_KEY)) || {}; }
+  catch { return {}; }
+}
+
+async function saveData(data) {
+  if (isServerMode) {
+    try {
+      await fetch('/api/data', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+    } catch {}
+  }
+  localStorage.setItem(HW_KEY, JSON.stringify(data));
+}
+
+async function getPin() {
+  if (isServerMode) {
+    try {
+      const resp = await fetch('/api/pin');
+      if (resp.ok) { const d = await resp.json(); return d.pin; }
+    } catch {}
+  }
+  return localStorage.getItem(PIN_KEY) || DEFAULT_PIN;
+}
+
+async function setPin(pin) {
+  if (isServerMode) {
+    try { await fetch('/api/pin', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) }); } catch {}
+  }
+  localStorage.setItem(PIN_KEY, pin);
+}
+
+async function getHomework(dateStr) {
+  const data = await getData();
+  return data[dateStr] || [];
+}
+
+async function setHomework(dateStr, items) {
+  const data = await getData();
+  data[dateStr] = items;
+  await saveData(data);
+}
+
+// ============================================================
+// Calendar
+// ============================================================
+function initCalendar() {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  selectedDate = formatDate(now);
+  renderCalendar();
+  renderDayPanel();
+}
+
+function formatDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function navigateMonth(delta) {
+  viewMonth += delta;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+}
+
+function goToday() {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  selectedDate = formatDate(now);
+  renderCalendar();
+  renderDayPanel();
+}
+
+async function renderCalendar() {
+  document.getElementById('monthTitle').textContent = `${viewYear}年 ${viewMonth+1}月`;
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  const today = formatDate(new Date());
+
+  const data = await getData();
+  const hwDates = new Set();
+  const completedDates = new Set();
+  const partialDates = new Set();
+  for (const dateStr in data) {
+    if (data[dateStr].length > 0) {
+      hwDates.add(dateStr);
+      const allDone = data[dateStr].every(h => h.completed);
+      const anyDone = data[dateStr].some(h => h.completed);
+      if (allDone) completedDates.add(dateStr);
+      else if (anyDone) partialDates.add(dateStr);
+    }
+  }
+
+  let html = '';
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+  for (let i = 0; i < totalCells; i++) {
+    const dayNum = i - firstDay + 1;
+    const isOther = dayNum < 1 || dayNum > daysInMonth;
+    const dateStr = isOther ? '' : `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+
+    let cls = 'cal-cell';
+    if (isOther) cls += ' other-month';
+    else {
+      if (dateStr === today) cls += ' today';
+      if (dateStr === selectedDate) cls += ' selected';
+    }
+
+    let dotHtml = '';
+    if (!isOther && hwDates.has(dateStr)) {
+      if (completedDates.has(dateStr)) dotHtml = '<span class="dot completed-all"></span>';
+      else dotHtml = '<span class="dot"></span>';
+    }
+
+    html += `<div class="${cls}" data-date="${dateStr}" onclick="selectDay('${dateStr}')">${isOther ? '' : dayNum}${dotHtml}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+// ============================================================
+// Day Panel
+// ============================================================
+async function selectDay(dateStr) {
+  if (!dateStr) return;
+  selectedDate = dateStr;
+  await renderCalendar();
+  await renderDayPanel();
+}
+
+async function renderDayPanel() {
+  if (!selectedDate) return;
+
+  const d = new Date(selectedDate + 'T00:00:00');
+  const weekday = WEEKDAYS[d.getDay()];
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  document.getElementById('dateTitle').innerHTML = `${month}月${day}日 <span class="weekday">星期${weekday}</span>`;
+
+  const items = await getHomework(selectedDate);
+  const total = items.length;
+  const done = items.filter(i => i.completed).length;
+
+  document.getElementById('progressText').textContent = total > 0 ? `${done}/${total} 完成` : '';
+
+  const container = document.getElementById('dayContent');
+  if (total === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🎯</div>
+        <p>今天还没有作业</p>
+      </div>
+      ${editModeSession ? renderAddForm() : ''}
+    `;
+    return;
+  }
+
+  // Group by subject, preserving original order
+  const groups = {};
+  items.forEach((item, idx) => {
+    const subj = item.subject || 'other';
+    if (!groups[subj]) groups[subj] = [];
+    groups[subj].push({ ...item, idx });
+  });
+
+  // Order subjects as they appear in SUBJECTS
+  const sortedSubjects = Object.keys(groups).sort((a, b) => {
+    const ai = SUBJECTS.findIndex(s => s.id === a);
+    const bi = SUBJECTS.findIndex(s => s.id === b);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  });
+
+  let html = '';
+  for (const subjId of sortedSubjects) {
+    const subjInfo = SUBJECT_MAP[subjId] || SUBJECT_MAP['other'];
+    const subjItems = groups[subjId];
+    const subjTotal = subjItems.length;
+    const subjDone = subjItems.filter(i => i.completed).length;
+
+    html += `<div class="subj-group ${subjInfo.cls}">
+      <div class="subj-header">
+        <span class="subj-tag">${subjInfo.label}</span>
+        <span class="subj-count">${subjDone}/${subjTotal}</span>
+      </div>`;
+
+    subjItems.forEach(item => {
+      const checked = item.completed ? 'checked' : '';
+      const itemClass = item.completed ? 'hw-item completed' : 'hw-item';
+      const timeStr = item.createdAt ? new Date(item.createdAt).toLocaleString('zh-CN', {hour:'2-digit',minute:'2-digit'}) : '';
+
+      let photosHtml = '';
+      if (item.photos && item.photos.length > 0) {
+        photosHtml = '<div class="hw-photos">';
+        item.photos.forEach(p => {
+          photosHtml += `<img class="hw-photo" src="${p}" onclick="event.stopPropagation();openPhotoModal('${p}')" alt="图片">`;
+        });
+        photosHtml += '</div>';
+      }
+
+      html += `<div class="${itemClass}">
+        <input type="checkbox" class="hw-check" ${checked} onchange="toggleComplete(${item.idx}, this.checked)">
+        <div class="hw-body">
+          <div class="hw-title">${escHtml(item.title)}</div>
+          ${timeStr ? `<div class="hw-meta">${timeStr}</div>` : ''}
+          ${photosHtml}
+        </div>
+        <div class="hw-actions">
+          <label title="上传作业照片">
+            <span class="photo-btn">📷</span>
+            <input type="file" accept="image/*" onchange="uploadPhoto(${item.idx}, this)">
+          </label>
+          ${editModeSession ? `<button class="del-btn" onclick="deleteHomework(${item.idx})" title="删除">✕</button>` : ''}
+        </div>
+      </div>`;
+    });
+
+    html += '</div>';
+  }
+
+  if (editModeSession) {
+    html += renderAddForm();
+  }
+
+  container.innerHTML = html;
+}
+
+function renderAddForm() {
+  const subjOptions = SUBJECTS.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+  return `
+    <button class="add-btn" onclick="showAddForm()">
+      <span style="font-size:16px;font-weight:700;line-height:1">+</span> 布置新作业
+    </button>
+    <div class="add-form" id="addForm">
+      <div class="add-form-row">
+        <select id="hwSubject">${subjOptions}</select>
+        <input type="text" id="hwInput" placeholder="作业内容">
+      </div>
+      <div class="add-form-actions">
+        <button class="btn-cancel" onclick="hideAddForm()">取消</button>
+        <button class="btn-confirm" onclick="addHomework()">添加</button>
+      </div>
+    </div>`;
+}
+
+function escHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ============================================================
+// Homework CRUD
+// ============================================================
+async function addHomework() {
+  const input = document.getElementById('hwInput');
+  const subject = document.getElementById('hwSubject').value;
+  const title = input.value.trim();
+  if (!title) { showToast('请输入作业内容'); return; }
+
+  const items = await getHomework(selectedDate);
+  items.push({
+    id: 'hw_' + Date.now(),
+    subject: subject,
+    title: title,
+    completed: false,
+    photos: [],
+    createdAt: new Date().toISOString()
+  });
+  await setHomework(selectedDate, items);
+  input.value = '';
+  hideAddForm();
+  await renderDayPanel();
+  await renderCalendar();
+  showToast('已添加作业');
+}
+
+async function toggleComplete(idx, checked) {
+  const items = await getHomework(selectedDate);
+  if (idx >= 0 && idx < items.length) {
+    items[idx].completed = checked;
+    await setHomework(selectedDate, items);
+    await renderDayPanel();
+    await renderCalendar();
+  }
+}
+
+async function deleteHomework(idx) {
+  if (!confirm('确定要删除这条作业吗？')) return;
+  const items = await getHomework(selectedDate);
+  items.splice(idx, 1);
+  await setHomework(selectedDate, items);
+  await renderDayPanel();
+  await renderCalendar();
+  showToast('已删除');
+}
+
+function showAddForm() {
+  const form = document.getElementById('addForm');
+  if (form) {
+    form.classList.add('show');
+    document.getElementById('hwInput').focus();
+  }
+}
+function hideAddForm() {
+  const form = document.getElementById('addForm');
+  if (form) form.classList.remove('show');
+}
+
+// ============================================================
+// Photo Upload — always available for everyone
+// ============================================================
+async function uploadPhoto(idx, input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const dataUrl = e.target.result;
+    if (!dataUrl) return;
+
+    const compressed = await resizeImage(dataUrl, 800, 0.7);
+    const items = await getHomework(selectedDate);
+    if (idx >= 0 && idx < items.length) {
+      if (!items[idx].photos) items[idx].photos = [];
+      items[idx].photos.push(compressed);
+      await setHomework(selectedDate, items);
+      await renderDayPanel();
+      showToast('照片已上传');
+    }
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function resizeImage(dataUrl, maxDim, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = function() {
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const scale = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = dataUrl;
+  });
+}
+
+// ============================================================
+// Photo Modal
+// ============================================================
+function openPhotoModal(src) {
+  document.getElementById('photoModalImg').src = src;
+  document.getElementById('photoModal').classList.add('show');
+}
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.remove('show');
+}
+
+// ============================================================
+// Mode / PIN
+// ============================================================
+function toggleMode() {
+  if (editModeSession) {
+    editModeSession = false;
+    document.getElementById('modeBtn').classList.remove('active');
+    document.getElementById('modeBtn').textContent = '管理模式';
+    renderDayPanel();
+    showToast('已退出管理');
+  } else {
+    document.getElementById('pinOverlay').classList.add('show');
+    const inputs = document.querySelectorAll('.pin-input');
+    inputs.forEach(inp => inp.value = '');
+    inputs[0].focus();
+    document.getElementById('pinError').textContent = '';
+  }
+}
+
+function setupPinInput() {
+  const inputs = document.querySelectorAll('.pin-input');
+  inputs.forEach((inp, idx) => {
+    inp.addEventListener('input', function() {
+      if (this.value && idx < 3) inputs[idx+1].focus();
+    });
+    inp.addEventListener('keydown', function(e) {
+      if (e.key === 'Backspace' && !this.value && idx > 0) inputs[idx-1].focus();
+      if (e.key === 'Enter') verifyPin();
+    });
+  });
+}
+
+async function verifyPin() {
+  const inputs = document.querySelectorAll('.pin-input');
+  const pin = Array.from(inputs).map(i => i.value).join('');
+  if (pin.length < 4) { document.getElementById('pinError').textContent = '请输入完整密码'; return; }
+  const correct = await getPin();
+  if (pin === correct) {
+    editModeSession = true;
+    document.getElementById('pinOverlay').classList.remove('show');
+    document.getElementById('modeBtn').classList.add('active');
+    document.getElementById('modeBtn').textContent = '管理模式';
+    await renderDayPanel();
+    showToast('已进入管理');
+  } else {
+    document.getElementById('pinError').textContent = '密码错误，请重试';
+    inputs.forEach(i => i.value = '');
+    inputs[0].focus();
+  }
+}
+function closePin() { document.getElementById('pinOverlay').classList.remove('show'); }
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ============================================================
+// Init
+// ============================================================
+setupPinInput();
+detectServer().then(() => initCalendar());
+</script>
+</body>
+</html>
